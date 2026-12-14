@@ -1,5 +1,9 @@
 # LibraryHub — розгортання ІС на C# з використанням SonarQube
 
+[![CI/CD](https://github.com/vitaliilet/LibraryHub/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/vitaliilet/LibraryHub/actions/workflows/ci-cd.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=vitaliilet_LibraryHub&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=vitaliilet_LibraryHub)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=vitaliilet_LibraryHub&metric=coverage)](https://sonarcloud.io/summary/new_code?id=vitaliilet_LibraryHub)
+
 Курсова робота з дисципліни «Розгортання інформаційних систем».
 Інформаційна система обліку фонду бібліотеки (ASP.NET Core 10 Web API + PostgreSQL)
 з конвеєром CI/CD: **GitHub Actions → SonarQube (Quality Gate) → Docker Hub → Docker Compose + NGINX**.
