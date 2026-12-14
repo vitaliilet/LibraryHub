@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+TestResults/
+coverage/
+.sonarqube/
+.env
+.sonar-local.env
+screenshots/

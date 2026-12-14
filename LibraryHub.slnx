@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LibraryHub.Api/LibraryHub.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LibraryHub.Tests/LibraryHub.Tests.csproj" />
+  </Folder>
+</Solution>

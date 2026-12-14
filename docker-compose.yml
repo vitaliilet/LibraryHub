@@ -1,0 +1,41 @@
+# Робоче середовище застосунку: PostgreSQL + API + NGINX (reverse proxy)
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: libraryhub
+      POSTGRES_USER: library
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-library}
+    volumes:
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library -d libraryhub"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    image: ${DOCKERHUB_USER:-local}/libraryhub-api:${APP_TAG:-latest}
+    build:
+      context: .
+      args:
+        APP_VERSION: ${APP_TAG:-latest}
+    environment:
+      ConnectionStrings__Library: "Host=db;Port=5432;Database=libraryhub;Username=library;Password=${DB_PASSWORD:-library}"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.29-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  db_data:
