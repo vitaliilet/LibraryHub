@@ -53,8 +53,6 @@ jobs:
           /d:sonar.token="${{ secrets.SONAR_TOKEN }}"
           /d:sonar.cs.opencover.reportsPaths="**/TestResults/**/coverage.opencover.xml"
           /d:sonar.cs.vstest.reportsPaths="**/TestResults/*.trx"
-          /d:sonar.qualitygate.wait=true
-          /d:sonar.qualitygate.timeout=300
 
       - name: Build
         run: dotnet build LibraryHub.slnx -c Release
@@ -66,8 +64,38 @@ jobs:
           --collect:"XPlat Code Coverage"
           --settings coverlet.runsettings
 
-      - name: SonarScanner end (+ очікування Quality Gate)
+      - name: SonarScanner end
         run: dotnet sonarscanner end /d:sonar.token="${{ secrets.SONAR_TOKEN }}"
+
+      # Власне очікування Quality Gate з повторними спробами: вбудоване очікування
+      # сканера (sonar.qualitygate.wait) падає при тимчасовій помилці API SonarQube Cloud.
+      - name: Quality Gate
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          task_url=$(grep '^ceTaskUrl=' .sonarqube/out/.sonar/report-task.txt | cut -d= -f2-)
+          echo "CE task: $task_url"
+          for i in $(seq 1 60); do
+            task=$(curl -sf -u "$SONAR_TOKEN:" "$task_url" || true)
+            status=$(echo "$task" | jq -r '.task.status // empty')
+            echo "Спроба $i: статус обробки = ${status:-немає відповіді}"
+            case "$status" in
+              SUCCESS) break ;;
+              FAILED|CANCELED) echo "Обробка аналізу завершилась зі статусом $status"; exit 1 ;;
+            esac
+            sleep 5
+          done
+          [ "$status" = "SUCCESS" ] || { echo "Не дочекались обробки аналізу"; exit 1; }
+          analysis_id=$(echo "$task" | jq -r '.task.analysisId')
+          for i in $(seq 1 10); do
+            qg=$(curl -sf -u "$SONAR_TOKEN:" "${{ env.SONAR_HOST_URL }}/api/qualitygates/project_status?analysisId=$analysis_id" || true)
+            [ -n "$qg" ] && break
+            sleep 5
+          done
+          echo "$qg" | jq -r '.projectStatus.conditions[] | "  \(.metricKey): \(.status) (\(.actualValue // "-"))"'
+          gate=$(echo "$qg" | jq -r '.projectStatus.status')
+          echo "Quality Gate: $gate"
+          [ "$gate" = "OK" ] || { echo "::error::Quality Gate не пройдено ($gate)"; exit 1; }
 
       - name: Публікація результатів тестів
         if: always()
